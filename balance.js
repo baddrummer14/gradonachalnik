@@ -17,7 +17,7 @@ nextEra=function(ok){ const s=S.stats;
   return _nextEraB(ok); };
 const _startEraB=startEra;
 startEra=function(){ _startEraB(); S.seen=[];
-  if(S.eraIdx>0) $("eraGo")?.insertAdjacentHTML("beforebegin",`<p><i>Прошли поколения. Запасы прежней эпохи проедены и растрачены. Новое поколение не помнит заслуг твоего деда: доверие и довольство придётся заслужить заново.</i></p>`);
+  if(S.eraIdx>0) $("eraGo")?.insertAdjacentHTML("beforebegin",`<p><i>Запасы прежней эпохи проедены и растрачены. Заслуг твоего деда уже никто не помнит: доверие и довольство придётся заслужить заново.</i></p>`);
   if(S.eraIdx===1) setTimeout(()=>toast("<b>Открыто: Постройки</b><br>Панель справа. Стройка стоит запасов, за ход можно начать одну.","ms"),1800);
 };
 

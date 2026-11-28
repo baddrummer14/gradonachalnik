@@ -61,7 +61,7 @@ async function showJoins(joins){
 }
 function toast(html, cls=""){
   const t=document.createElement("div"); t.className="toast "+cls; t.innerHTML=html; document.body.appendChild(t);
-  requestAnimationFrame(()=>t.classList.add("in")); setTimeout(()=>{ t.classList.remove("in"); setTimeout(()=>t.remove(),600); }, 4200);
+  requestAnimationFrame(()=>t.classList.add("in")); const gone=()=>{ t.classList.remove("in"); setTimeout(()=>t.remove(),600); }; t.onclick=gone; t.style.cursor="pointer"; t.title="Нажми, чтобы убрать"; setTimeout(gone, /ms|guest|aud/.test(cls)?11000:5000);
 }
 function glowScene(kind){ const s=$("scene"); s.classList.remove("good","bad"); void s.offsetWidth; s.classList.add(kind); }
 async function markMs(id){
@@ -91,7 +91,7 @@ function startEra(){
   overlay(`<h2>${era.name}</h2><p>${era.intro}</p>
     <p><b>Вехи эпохи</b> (нужно пройти хотя бы две):</p><ol class="mslist">${era.milestones.map(m=>`<li>${m[1]}</li>`).join("")}</ol>
     ${u.news.length?`<p><b>Открыто:</b> ${u.news.join(", ")}</p>`:""}
-    ${heirs.length?`<p><b>Сменилось поколение.</b> В совете дети прежних советников: они помнят, как ты обходился с их отцами, но лишь наполовину. Теперь это ${heirs.join(", ")}.</p>`:""}
+    ${heirs.length?`<p><b>В совете новое поколение:</b> ${heirs.join(", ")}. Они помнят, как ты обходился с их отцами, но лишь наполовину.</p>`:""}
     <button id="eraGo">Начать</button>`);
   $("eraGo").onclick=async()=>{ closeOv(); if(u.joins.length) await showJoins(u.joins); nextTurn(); };
   render();
@@ -329,7 +329,7 @@ function checkDeath(){
   const why={food:"Племя голодает и разбредается.",goods:"Запасы кончились, менять и платить нечем.",
     mood:"Люди восстали против вождя.",trust:"Тебе больше никто не верит. Выбрали нового вождя.",people:"Племени не стало."}[dead];
   chronicleHtml("правление окончено: "+why).then(ch=>overlay(`<h2>Правление окончено</h2><p>${why}</p>${ch}
-    <button onclick="closeOv();newGame()">Ещё раз</button>`));
+    ${typeof retryEra==="function"&&retryEra.ready()?`<button class="main" onclick="closeOv();retryEra()">Переиграть эту эпоху</button> `:""}<button onclick="closeOv();newGame()">Начать с самого начала</button>`));
   return true;
 }
 
@@ -391,7 +391,7 @@ function guestOutcome(out){
   } else if(out==="tribute"){ S.flags.tribute=true; line("fx","Ты признал старшего. Дань теперь будет уходить каждый ход."); }
   else if(out==="trade"||out==="alliance"){ S.traits.trade++; S.built.push({id:"pact_"+S.turn,name:"Союз: "+g,eff:{goods:1}}); line("fx","Союз заключён: +1 к запасам каждый ход."); }
 }
-function fightPower(){ return Math.floor(S.pop.men/3)+S.jobs.guard*2+(S.jobs.army||0)*3+(S.built.some(b=>b.theft)?4:0); }
+function fightPower(){ return Math.floor(S.pop.men/3)+S.jobs.guard*2+((S.jobs.army||0)+(S.mercs||0))*3+(S.built.some(b=>b.theft)?4:0); }
 function enemyPower(){ return 4+S.eraIdx*2+Math.round(S.stats.people*0.1); }
 function fight(res){
   const power=fightPower();
@@ -420,7 +420,7 @@ function talkTo(k){
   overlay(`<div class="join"><div class="jpic" style="background-image:url(${portrait(k)})"></div><h2>Разговор наедине: ${a.name}</h2>
     <p class="rl">Отношение сейчас: ${sign(S.rel[k])}. Чего хочет: ${a.wants}.</p>
     <div class="talkopts">
-     <button onclick="talkDo('${k}','gift')">Подарить лучшее из запасов (запасы −4, отношение +2)</button>
+     <button onclick="talkDo('${k}','gift')" ${S.stats.goods<4?"disabled":""}>Подарить лучшее из ${S.eraIdx>=2?"казны (казна":"запасов (запасы"} −4, отношение +2)${S.stats.goods<4?": дарить нечем":""}</button>
      <button onclick="talkDo('${k}','praise')">Похвалить при всех (отношение +1, но другие ревнуют)</button>
      <button onclick="talkDo('${k}','ask')">Спросить совета и сделать, как скажет (отношение +1, доверие −1)</button>
      <button onclick="closeOv();S.talkCd=0">Передумать</button></div></div>`);

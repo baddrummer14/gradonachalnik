@@ -60,8 +60,8 @@ button:hover{background:#5d4932} button:disabled{opacity:.5;cursor:wait}
 #ovBox{background:var(--card);max-width:640px;width:100%;padding:22px;border-radius:12px;border:1px solid var(--gold);max-height:90vh;overflow:auto}
 #ovBox h2{color:var(--gold);margin-top:0} #ovBox button{margin-top:10px}
 /* экскурсия по интерфейсу */
-.tour-hl{position:relative;z-index:20;box-shadow:0 0 0 4px var(--gold),0 0 0 9999px rgba(0,0,0,.78);border-radius:8px;animation:tourpulse 1.6s ease-in-out infinite}
-@keyframes tourpulse{50%{box-shadow:0 0 0 4px #fbe6ae,0 0 26px 6px #d9a44199,0 0 0 9999px rgba(0,0,0,.78)}}
+.tour-hl{position:relative;z-index:20;box-shadow:0 0 0 3px var(--gold),0 0 0 0 #d9a44100,0 0 0 9999px rgba(0,0,0,.78);border-radius:8px;animation:tourpulse 2.2s ease-in-out infinite}
+@keyframes tourpulse{50%{box-shadow:0 0 0 3px #fbe6ae,0 0 22px 5px #d9a44188,0 0 0 9999px rgba(0,0,0,.78)}}
 #tourBox{position:fixed;z-index:30;max-width:360px;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:14px 16px;box-shadow:0 8px 30px #000}
 #tourBox h4{margin:0 0 6px;color:var(--gold)} #tourBox p{margin:0 0 10px;font-size:15px}
 #tourBox .tb{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}

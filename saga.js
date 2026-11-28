@@ -2,7 +2,7 @@
 // Испытание проверяет то, что игрок построил и накопил за эпоху; наследие выбирается из пройденных вех.
 
 const hasB = id => S.built.some(b=>b.id===id);
-const warPower = () => S.jobs.guard*2 + (S.jobs.army||0)*3 + (S.built.some(b=>b.theft)?4:0) + Math.floor(S.pop.men/4);
+const warPower = () => S.jobs.guard*2 + ((S.jobs.army||0)+(S.mercs||0))*3 + (S.built.some(b=>b.theft)?4:0) + Math.floor(S.pop.men/4);
 const advOk = k => ADVISORS[k] && S.rel[k]>=1;
 const advName = (k,alt) => ADVISORS[k] ? ADVISORS[k].name : alt;
 

@@ -11,7 +11,7 @@ startEra=function(){
 };
 const _economySt=economy;
 economy=function(){ const r=_economySt(), fx=r.fx, n=r.notes;
-  if(S.jobs.army>0){ const d=Math.ceil(S.jobs.army/2); fx.goods-=d; n.push(`жалованье войску −${d}`); }
+  { const tot=(S.jobs.army||0)+(S.mercs||0); if(tot>0){ const d=Math.ceil(tot/2); fx.goods-=d; n.push(`жалованье войску −${d}`); } }
   if(S.blockade>0){ S.blockade--; const d=3+S.eraIdx; fx.goods-=d; n.push(`БЕДА: ${S.blockadeWho||"чужие купцы"} обходят твой рынок: казна −${d}${S.blockade?", ещё "+S.blockade+" х.":", торговля возвращается"}`); }
   // заговор: двое обиженных приходят вместе
   const foes=Object.keys(ADVISORS).filter(k=>S.rel[k]<=-3);
@@ -155,7 +155,7 @@ makeTrial=function(){
              {t:"Изгонять может только совет",fx:{mood:-4,trust:+1},rel:{hort:+1},mem:"оставил изгнание за советом"}]},
    {id:"mercenaries", title:"Чужие копья", who:"hort", text:"Свои устали от походов. Хорт предлагает нанять чужеземных воинов: дерутся хорошо, пока им платят.",
     hist:"Карфаген воевал почти одними наёмниками. В 241 году до н. э. он не смог им заплатить, и наёмники три года воевали против собственных нанимателей.",
-    choices:[{t:"Нанять чужеземцев",fx:{goods:-10,trust:+2},rel:{hort:+1},mem:"нанял чужеземных воинов",trait:"war"},
+    choices:[{t:"Нанять чужеземцев: три воина сверх своих",fx:{goods:-10,trust:+2},rel:{hort:+1},mem:"нанял чужеземных воинов",trait:"war",mercs:3},
              {t:"Служит каждый горожанин по очереди",fx:{mood:-5,trust:+3},rel:{},mem:"ввёл службу для всех горожан",trait:"law"},
              {t:"Обойдёмся тем, что есть",fx:{trust:-3},rel:{hort:-2},mem:"отказал войску в пополнении"}]},
    {id:"games", title:"Игры в честь богов", who:"vedana", text:"Ведана просит устроить игры и шествие в честь богов. Народ давно не видел праздника, а казна не бездонна.",
@@ -258,3 +258,54 @@ showEvent=function(kind,aud){ const r=_showEventSt(kind,aud);
 // отношение отсутствующего советника не трогаем (он ещё не пришёл или уже ушёл)
 const _applyAudit=apply;
 apply=function(res){ if(res&&res.rel){ for(const k in res.rel) if(!ADVISORS[k]) delete res.rel[k]; } return _applyAudit(res); };
+
+
+// ---------- ответ совета на каждое решение, видимые перемены в отношениях ----------
+const REACT={
+  up:["Справедливо. Так и сделаем.","Мудро решено.","Благодарю. Этого я не забуду."],
+  down:["Зря. Я это запомню.","Так нельзя. Ты ещё вспомнишь мои слова.","Не такого я от тебя ждал."],
+  mild:["Мне это не по душе. Но решать тебе.","Я бы рассудил иначе.","Что ж, воля твоя."],
+  good:["Быть по сему.","Люди это оценят.","Дело говоришь."],
+  bad:["Дорого нам это встанет.","Сделаем. Но людям это не понравится.","Как знаешь. Я бы поступил иначе."],
+  flat:["Как скажешь.","Пусть будет так."] };
+const BUILD_WORDS={pen:/загон/i,shrine:/святилищ/i,kiln:/печ[ьи] /i,wall:/стен[уаы]/i,canal:/канал/i,market:/рын[ок]/i,mint:/монетн/i,aqueduct:/водопровод/i,road:/дорог[уаи]/i,pier:/пристан/i,caravan:/караван-сара/i,hospital:/госпитал|лечебниц/i,bank:/банковск/i,vault:/кладов/i,exchange:/бирж/i};
+const _applyReact=apply;
+apply=function(res){
+  const c=S.cur, before={...S.rel};
+  if(c && !c.trial && res){
+    const who=ADVISORS[c.who]?c.who:Object.keys(ADVISORS)[0];
+    if(who && (!res.lines||!res.lines.length)){
+      const d=(res.rel&&res.rel[who])||0, sum=Object.values(res.fx||{}).reduce((a,b)=>a+b,0);
+      const pool=REACT[d>0?"up":d<=-2?"down":d<0?"mild":sum>0?"good":sum<0?"bad":"flat"]; let t=pool[Math.floor(Math.random()*pool.length)];
+      if(isFem(who)) t=t.replace("я от тебя ждал","я от тебя ждала").replace("Я бы поступил","Я бы поступила").replace("Я бы рассудил","Я бы рассудила");
+      say(who,t); res.lines=[{who,text:t}];
+    }
+    // наёмники встают в строй
+    if(res.mercs){ S.mercs=(S.mercs||0)+res.mercs; line("fx",`В войске ${S.mercs} наёмника: в бою каждый стоит троих, в хозяйстве не заняты, жалованье идёт из казны каждый ход.`); }
+    // советник просил постройку, и ты согласился: она строится
+    if(c.aud && res.rel && res.rel[c.who]>=2){ const text=(c.title||"")+" "+(c.text||"");
+      const b=(BUILDINGS[S.eraIdx]||[]).find(x=>BUILD_WORDS[x.id] && BUILD_WORDS[x.id].test(text) && !S.built.some(y=>y.id===x.id));
+      if(b){ S.built.push(b); S.memory.push(`ход ${S.turn}: по просьбе советника построено «${b.name}»`); line("nar",`По твоему слову построено: ${b.name}. ${b.tip}.`); } }
+  }
+  const r=_applyReact(res);
+  const diff=Object.keys(ADVISORS).filter(k=>before[k]!==undefined && S.rel[k]!==before[k]).map(k=>`<span class="${S.rel[k]>before[k]?"up":"down"}">${ADVISORS[k].name} ${sign(S.rel[k]-before[k])}</span>`);
+  if(diff.length) line("fx","Отношение совета: "+diff.join(" · "),true);
+  return r;
+};
+
+// ---------- наёмники в списке людей ----------
+const _renderSt=render;
+render=function(ch){ _renderSt(ch); if(S.mercs>0){ const pop=$("pop"); if(pop) pop.insertAdjacentHTML("beforeend",`<span title="Наняты решением в событии. В хозяйстве не заняты, в бою каждый стоит троих, жалованье идёт из казны.">Наёмники <b>${S.mercs}</b></span>`); } };
+
+// ---------- поражение: можно переиграть эпоху, а не всю игру ----------
+let ERA_SNAP=null;
+const _startEraSnap=startEra;
+startEra=function(){ try{ const s={...S, cur:null, audNext:null, evNext:null, evReady:null, busy:false}; ERA_SNAP={S:JSON.stringify(s), A:JSON.stringify(ADVISORS), era:S.eraIdx}; }catch(e){ ERA_SNAP=null; } return _startEraSnap(); };
+function retryEra(){ if(!ERA_SNAP) return newGame(); const s=JSON.parse(ERA_SNAP.S), a=JSON.parse(ERA_SNAP.A);
+  Object.assign(S, s, {busy:false, cur:null, audNext:null, evNext:null, evReady:null});
+  S.built=S.built.map(b=>BUILDINGS.flat().find(x=>x.id===b.id)||b);
+  for(const k in ADVISORS) delete ADVISORS[k]; for(const k in a) ADVISORS[k]={...a[k], banter:a[k].banter||BANTER[k]};
+  $("log").innerHTML=""; S.memory.push(`--- эпоха «${ERAS[S.eraIdx].name}» начата заново ---`); startEra(); }
+retryEra.ready=()=>!!ERA_SNAP;
+const _newGameSt=newGame;
+newGame=function(silent){ S.mercs=0; return _newGameSt(silent); };
